@@ -4,8 +4,31 @@ const message = document.getElementById("form-message");
 const list = document.getElementById("assignment-list");
 const emptyMessage = document.getElementById("empty-message");
 
-// All assignments are kept in this array
-let assignments = [];
+const STORAGE_KEY = "assignments";
+
+// Load saved assignments, or start with an empty list
+function loadAssignments() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (!Array.isArray(saved)) return [];
+    return saved.filter(
+      (item) => item && typeof item.title === "string" && typeof item.dueDate === "string"
+    );
+  } catch {
+    return [];
+  }
+}
+
+// Save the list in the browser
+function saveAssignments() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(assignments));
+  } catch {
+    message.textContent = "Your changes could not be saved.";
+  }
+}
+
+let assignments = loadAssignments();
 
 // Work out how many days are left until a date
 function daysUntil(dateText) {
@@ -15,12 +38,21 @@ function daysUntil(dateText) {
   return Math.round((due - today) / (1000 * 60 * 60 * 24));
 }
 
+// Make a button that runs a function when clicked
+function makeButton(text, label, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = text;
+  button.setAttribute("aria-label", `${text}: ${label}`);
+  button.addEventListener("click", onClick);
+  return button;
+}
+
 // Draw the list on the page
 function showAssignments() {
   list.textContent = "";
   emptyMessage.hidden = assignments.length > 0;
 
-  // Soonest deadline first
   assignments.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
   for (const item of assignments) {
@@ -32,24 +64,45 @@ function showAssignments() {
     if (days === 1) timeText = "1 day left";
     if (days < 0) timeText = "Overdue";
 
-    if (days < 0) li.classList.add("overdue");
-    else if (days <= 3) li.classList.add("due-soon");
+    if (item.completed) {
+      timeText = "Completed";
+      li.classList.add("completed");
+    } else if (days < 0) {
+      li.classList.add("overdue");
+    } else if (days <= 3) {
+      li.classList.add("due-soon");
+    }
 
-    li.textContent = `${item.title} (${item.module}), ${item.priority} priority. ${timeText}`;
+    const text = document.createElement("p");
+    text.textContent = `${item.title} (${item.module}), ${item.priority} priority. ${timeText}`;
+
+    const completeButton = makeButton(item.completed ? "Undo" : "Complete", item.title, () => {
+      item.completed = !item.completed;
+      saveAssignments();
+      showAssignments();
+    });
+
+    const deleteButton = makeButton("Delete", item.title, () => {
+      if (!confirm(`Delete "${item.title}"?`)) return;
+      assignments = assignments.filter((other) => other !== item);
+      saveAssignments();
+      showAssignments();
+    });
+
+    li.append(text, completeButton, deleteButton);
     list.appendChild(li);
   }
 }
 
 // Run this when the form is submitted
 form.addEventListener("submit", (event) => {
-  event.preventDefault(); // stop the page reloading
+  event.preventDefault();
 
   const title = document.getElementById("title").value.trim();
   const module = document.getElementById("module").value.trim();
   const dueDate = document.getElementById("due-date").value;
   const priority = document.getElementById("priority").value;
 
-  // Validation
   if (!title || !module || !dueDate) {
     message.textContent = "Please fill in every box.";
     return;
@@ -60,7 +113,11 @@ form.addEventListener("submit", (event) => {
   }
 
   message.textContent = "";
-  assignments.push({ title, module, dueDate, priority });
+  assignments.push({ title, module, dueDate, priority, completed: false });
+  saveAssignments();
   showAssignments();
   form.reset();
 });
+
+// Show saved assignments when the page opens
+showAssignments();
