@@ -65,6 +65,7 @@ function updateReminder() {
 }
 // Draw the list on the page
 function showAssignments() {
+  updateReminder();
   list.textContent = "";
   emptyMessage.hidden = assignments.length > 0;
 
