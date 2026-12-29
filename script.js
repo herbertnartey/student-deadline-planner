@@ -47,7 +47,22 @@ function makeButton(text, label, onClick) {
   button.addEventListener("click", onClick);
   return button;
 }
+// Show a warning about urgent assignments
+function updateReminder() {
+  const reminder = document.getElementById("reminder");
+  const unfinished = assignments.filter((item) => !item.completed);
+  const overdue = unfinished.filter((item) => daysUntil(item.dueDate) < 0).length;
+  const dueSoon = unfinished.filter((item) => {
+    const days = daysUntil(item.dueDate);
+    return days >= 0 && days <= 3;
+  }).length;
 
+  const parts = [];
+  if (overdue > 0) parts.push(`${overdue} overdue`);
+  if (dueSoon > 0) parts.push(`${dueSoon} due within 3 days`);
+
+  reminder.textContent = parts.length ? `Reminder: ${parts.join(", ")}.` : "";
+}
 // Draw the list on the page
 function showAssignments() {
   list.textContent = "";
