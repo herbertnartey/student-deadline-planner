@@ -131,3 +131,7 @@ footer {
     grid-column: 1 / -1;
   }
 }
+#assignment-list button {
+  width: auto;
+  margin-right: 0.5rem;
+}
