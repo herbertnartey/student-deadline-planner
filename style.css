@@ -135,3 +135,11 @@ footer {
   width: auto;
   margin-right: 0.5rem;
 }
+#reminder:not(:empty) {
+  max-width: 58rem;
+  margin: 1rem auto 0;
+  padding: 0.75rem 1rem;
+  background: #fef3c7;
+  border-left: 6px solid #b45309;
+  font-weight: bold;
+}
